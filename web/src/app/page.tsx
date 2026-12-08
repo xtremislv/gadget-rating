@@ -48,7 +48,7 @@ export default function Home() {
         <section className="hero">
           <div>
             <h1>A shared bench for <em>four-axis</em> gadget ratings.</h1>
-            <p>Paste any product link to pull in its images, specs and price. Score every gadget out of 10 on <b>Aesthetics</b>, <b>Visuals</b>, <b>Price</b> and <b>Relatability</b>, attach reference videos, and see how everyone rated it.</p>
+            <p>Paste any product link to pull in its images, specs and price. Score every gadget out of 10 on <b>Aesthetics</b>, <b>Visuals</b>, <b>Price</b> and <b>TAM</b>, attach reference videos, and see how everyone rated it.</p>
           </div>
           <form className="extractor" onSubmit={quickExtract}>
             <div className="sources mono"><b>Quick link extractor</b><span>Amazon · Flipkart · Croma · brand sites</span></div>

@@ -44,7 +44,7 @@ export const CRITERIA: { key: CriterionKey; label: string; hint: string; color: 
   { key: "aesthetics", label: "Aesthetics", hint: "Design, build, how it looks in hand", color: "#e8501a" },
   { key: "visuals", label: "Visuals", hint: "Display, camera output, on-screen quality", color: "#16917f" },
   { key: "pricing", label: "Price", hint: "Value for money", color: "#2f8a4f" },
-  { key: "relatability", label: "Relatability", hint: "Would our audience want it?", color: "#d68a12" },
+  { key: "relatability", label: "TAM", hint: "Would our audience want it?", color: "#d68a12" },
 ];
 
 export type ImportResult = {
