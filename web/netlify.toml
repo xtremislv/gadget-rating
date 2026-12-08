@@ -5,3 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Netlify Next.js adapter: turns the build into server functions (without it every page is a 404)
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
