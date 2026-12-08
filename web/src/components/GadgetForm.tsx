@@ -200,9 +200,9 @@ export function GadgetModal({ initial = {}, editingId, autoFetch, onClose }: {
         </div>
 
         <div className="mfoot">
-          <span className="note" aria-live="polite">{note}</span>
-          <button className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
           <button className="btn pri" onClick={save} disabled={busy}>{busy ? "Saving…" : editingId ? "Save changes" : "Save gadget to bench"}</button>
+          <button className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <span className="note" aria-live="polite">{note}</span>
         </div>
       </div>
     </div>

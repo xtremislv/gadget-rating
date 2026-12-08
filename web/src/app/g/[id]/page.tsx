@@ -74,6 +74,17 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
   const canDelete = g.added_by === me || profile?.is_admin;
   const name = (uid: string) => (uid === me ? "You" : people[uid]?.name || "Someone");
   const dom = domainOf(g.source_url);
+  const hasVideo = Boolean(yt || vid);
+  // With a video, it sits above "Rate this gadget" so people watch before scoring; without one, the "add a video" prompt stays at the bottom.
+  const videoSection = (
+    <section>
+      <div className="sec-h"><h2>Reference video</h2>{g.video_caption && <span className="sm mute">{g.video_caption}</span>}</div>
+      {yt ? <iframe className="video" src={yt} title={g.video_caption || "Reference video"} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
+        : vid && isVideoFile(vid) ? <video className="video" src={vid} controls preload="metadata" />
+        : vid ? <a className="btn pri" href={vid} target="_blank" rel="noopener noreferrer">Watch reference video ↗</a>
+        : <div className="empty" style={{ padding: 36 }}><p className="mute" style={{ margin: "0 0 12px" }}>No reference video yet.</p><button className="btn" onClick={() => setEditing(true)}>Add a video</button></div>}
+    </section>
+  );
 
   return (
     <>
@@ -122,6 +133,8 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
             </div>
           </div>
         </div>
+
+        {hasVideo && videoSection}
 
         <section className="panel" aria-labelledby="rate-h">
           <div className="sec-h">
@@ -184,13 +197,7 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
           </section>
         )}
 
-        <section>
-          <div className="sec-h"><h2>Reference video</h2>{g.video_caption && <span className="sm mute">{g.video_caption}</span>}</div>
-          {yt ? <iframe className="video" src={yt} title={g.video_caption || "Reference video"} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
-            : vid && isVideoFile(vid) ? <video className="video" src={vid} controls preload="metadata" />
-            : vid ? <a className="btn pri" href={vid} target="_blank" rel="noopener noreferrer">Watch reference video ↗</a>
-            : <div className="empty" style={{ padding: 36 }}><p className="mute" style={{ margin: "0 0 12px" }}>No reference video yet.</p><button className="btn" onClick={() => setEditing(true)}>Add a video</button></div>}
-        </section>
+        {!hasVideo && videoSection}
       </main>
       {editing && <GadgetModal key={g.updated_at} initial={g} editingId={g.id} onClose={() => { setEditing(false); reload(); }} />}
     </>
