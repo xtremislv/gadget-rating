@@ -1,0 +1,7 @@
+# Netlify settings for the website (this folder is the "Base directory").
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
