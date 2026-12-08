@@ -18,7 +18,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.techwiser.gadgetrating"
+      "package": "com.techwiser.gadgetrating",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,6 +41,17 @@
     "scheme": "gadgetrating",
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c4c712ca-8722-4a59-ad1c-589bc3629635"
+      }
+    },
+    "owner": "lovyverma"
   }
 }
