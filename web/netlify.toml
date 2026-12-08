@@ -5,6 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # These two are public by design (sent to every browser; protected by Supabase row-level security),
+  # so Netlify's secret scanner should not treat them as leaked secrets.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_APK_URL"
 
 # Netlify Next.js adapter: turns the build into server functions (without it every page is a 404)
 [[plugins]]
