@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.log
+web/.env.local
+web/.next/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/

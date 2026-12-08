@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Gadget Rating",
+    "slug": "gadget-rating",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.techwiser.gadgetrating"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FF4F00",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.techwiser.gadgetrating"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "expo-image",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pick photos and clips of gadgets to add to the catalogue."
+        }
+      ]
+    ],
+    "scheme": "gadgetrating",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
