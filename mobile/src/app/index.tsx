@@ -109,7 +109,9 @@ export default function Catalogue() {
                   </View>
                 </View>
                 <Meters s={s} />
-                {!mine[g.id] && <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>Rate this →</Text>}
+                {!mine[g.id] ? <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>Rate this →</Text>
+                  : mine[g.id].talking_points == null ? <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>+ Add your Talking Points score →</Text>
+                  : null}
               </View>
             </Pressable>
           );

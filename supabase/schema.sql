@@ -116,11 +116,14 @@ create table if not exists public.ratings (
   aesthetics numeric(3,1) not null check (aesthetics between 0 and 10),
   visuals numeric(3,1) not null check (visuals between 0 and 10),
   pricing numeric(3,1) not null check (pricing between 0 and 10),
-  relatability numeric(3,1) not null check (relatability between 0 and 10),
+  relatability numeric(3,1) not null check (relatability between 0 and 10),   -- shown as "TAM"
+  talking_points numeric(3,1) check (talking_points between 0 and 10),
   note text check (char_length(note) <= 500),
   updated_at timestamptz not null default now(),
   primary key (gadget_id, user_id)
 );
+-- added in v3 (safe if it already exists)
+alter table public.ratings add column if not exists talking_points numeric(3,1) check (talking_points between 0 and 10);
 alter table public.ratings enable row level security;
 
 drop policy if exists "members read ratings" on public.ratings;
@@ -139,7 +142,8 @@ create trigger ratings_touch before update on public.ratings
   for each row execute function public.touch_updated_at();
 
 -- ---------- Scores view (averages per gadget) ----------
-create or replace view public.gadget_scores with (security_invoker = true) as
+drop view if exists public.gadget_scores;
+create view public.gadget_scores with (security_invoker = true) as
 select
   g.id as gadget_id,
   count(r.user_id)::int as rating_count,
@@ -147,10 +151,16 @@ select
   round(avg(r.visuals), 1) as visuals,
   round(avg(r.pricing), 1) as pricing,
   round(avg(r.relatability), 1) as relatability,
-  round(avg((r.aesthetics + r.visuals + r.pricing + r.relatability) / 4.0), 1) as overall
+  round(avg(r.talking_points), 1) as talking_points,
+  -- each person's average uses the criteria they scored (older ratings may lack Talking Points)
+  round(avg(
+    (r.aesthetics + r.visuals + r.pricing + r.relatability + coalesce(r.talking_points, 0))
+    / (4 + case when r.talking_points is null then 0 else 1 end)::numeric
+  ), 1) as overall
 from public.gadgets g
 left join public.ratings r on r.gadget_id = g.id
 group by g.id;
+grant select on public.gadget_scores to anon, authenticated;
 
 -- ---------- Live updates ----------
 do $$ begin

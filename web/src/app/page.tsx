@@ -12,7 +12,7 @@ type Sort = "new" | "overall" | "most" | CriterionKey | "unrated";
 export default function Home() {
   const { session } = useSession();
   const me = session?.user.id;
-  const { gadgets, scores, raters, mine, people, ratingCount, loading, error } = useCatalogue(me);
+  const { gadgets, scores, raters, mine, needsTp, people, ratingCount, loading, error } = useCatalogue(me);
   const [modal, setModal] = useState<null | { fetch?: string }>(null);
   const [quick, setQuick] = useState("");
   const [q, setQ] = useState("");
@@ -47,8 +47,8 @@ export default function Home() {
       <main className="wrap">
         <section className="hero">
           <div>
-            <h1>A shared bench for <em>four-axis</em> gadget ratings.</h1>
-            <p>Paste any product link to pull in its images, specs and price. Score every gadget out of 10 on <b>Aesthetics</b>, <b>Visuals</b>, <b>Price</b> and <b>TAM</b>, attach reference videos, and see how everyone rated it.</p>
+            <h1>A shared bench for <em>five-axis</em> gadget ratings.</h1>
+            <p>Paste any product link to pull in its images, specs and price. Score every gadget out of 10 on <b>Aesthetics</b>, <b>Visuals</b>, <b>Price</b>, <b>TAM</b> and <b>Talking Points</b>, attach reference videos, and see how everyone rated it.</p>
           </div>
           <form className="extractor" onSubmit={quickExtract}>
             <div className="sources mono"><b>Quick link extractor</b><span>Amazon · Flipkart · Croma · brand sites</span></div>
@@ -114,7 +114,9 @@ export default function Home() {
                       )}
                       {who.length ? `${who.length} ${who.length === 1 ? "person" : "people"}` : "No ratings yet"}
                     </div>
-                    {my != null ? <span className="pill you mono">You: {fmt(my)}/10</span> : <span className="pill rate">Rate it →</span>}
+                    {my == null ? <span className="pill rate">Rate it →</span>
+                      : needsTp[g.id] ? <span className="pill rate">+ Talking Points</span>
+                      : <span className="pill you mono">You: {fmt(my)}/10</span>}
                   </div>
                 </div>
               </Link>

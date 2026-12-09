@@ -36,7 +36,8 @@
         {
           "photosPermission": "Pick photos and clips of gadgets to add to the catalogue."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "scheme": "gadgetrating",
     "experiments": {

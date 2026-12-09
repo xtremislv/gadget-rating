@@ -7,7 +7,7 @@ import { useGadget } from "@/lib/useCatalogue";
 import { Avatar, useSession } from "@/components/session";
 import { Meters, Shot, TopBar, domainOf, isVideoFile, safeHttps, youtubeEmbed } from "@/components/ui";
 import { GadgetModal } from "@/components/GadgetForm";
-import { CRITERIA, fmt, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
 
 type Vals = Record<CriterionKey, number>;
 
@@ -22,7 +22,7 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
   const [editing, setEditing] = useState(false);
 
   const mineRow = ratings.find((r) => r.user_id === me);
-  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5 });
+  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5 });
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
@@ -30,17 +30,23 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
 
   useEffect(() => {
     if (mineRow) {
-      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability });
+      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability, talking_points: mineRow.talking_points == null ? 5 : +mineRow.talking_points });
       setNote(mineRow.note ?? "");
     }
   }, [mineRow?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const avg = useMemo(() => {
     if (!ratings.length) return null;
-    const a = Object.fromEntries(CRITERIA.map(({ key }) => [key, ratings.reduce((s, r) => s + Number(r[key]), 0) / ratings.length])) as Vals;
-    return { ...a, overall: (a.aesthetics + a.visuals + a.pricing + a.relatability) / 4 };
+    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack Talking Points).
+    const a = Object.fromEntries(CRITERIA.map(({ key }) => {
+      const v = ratings.map((r) => r[key]).filter((x) => x != null).map(Number);
+      return [key, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null];
+    })) as Record<CriterionKey, number | null>;
+    const per = ratings.map((r) => ratingAvg(r)).filter((x): x is number => x != null);
+    return { ...a, overall: per.length ? per.reduce((s, x) => s + x, 0) / per.length : null };
   }, [ratings]);
-  const myAvg = (vals.aesthetics + vals.visuals + vals.pricing + vals.relatability) / 4;
+  const myAvg = ratingAvg(vals);
+  const tpMissing = !!mineRow && mineRow.talking_points == null;
 
   async function saveRating() {
     setSaving(true); setMsg("");
@@ -141,11 +147,12 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
             <h2 id="rate-h">{mineRow ? "Your rating" : "Rate this gadget"}</h2>
             <span className="pill you mono">You: {fmt(myAvg)}/10</span>
           </div>
+          {tpMissing && <p className="msg" style={{ margin: "12px 0 0" }}>New criterion: <b>Talking Points</b>. You rated this before it existed. Set it below and press <b>Update my rating</b>.</p>}
           <div className="sliders">
             {CRITERIA.map(({ key, label, hint, color }) => (
               <div className="sl" key={key}>
                 <div className="top-row">
-                  <label htmlFor={`r-${key}`}><b>{label}</b><div className="sm mute">{hint}</div></label>
+                  <label htmlFor={`r-${key}`}><b>{label}</b>{key === "talking_points" && tpMissing && <span className="pill rate" style={{ marginLeft: 8 }}>New</span>}<div className="sm mute">{hint}</div></label>
                   <output htmlFor={`r-${key}`} style={{ color }}>{fmt(vals[key])}</output>
                 </div>
                 <input id={`r-${key}`} type="range" min={0} max={10} step={0.5} value={vals[key]}
@@ -180,7 +187,7 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
                         {r.note && <div className="sm mute" style={{ marginTop: 4, paddingLeft: 40 }}>“{r.note}”</div>}
                       </td>
                       {CRITERIA.map((c) => <td className="num" key={c.key}>{fmt(r[c.key])}</td>)}
-                      <td className="num"><b>{fmt((+r.aesthetics + +r.visuals + +r.pricing + +r.relatability) / 4)}</b></td>
+                      <td className="num"><b>{fmt(ratingAvg(r))}</b></td>
                     </tr>
                   ))}
                 </tbody>

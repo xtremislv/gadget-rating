@@ -22,6 +22,7 @@ export type Rating = {
   visuals: number;
   pricing: number;
   relatability: number;
+  talking_points: number | null;
   note: string | null;
   updated_at: string;
 };
@@ -33,19 +34,28 @@ export type Scores = {
   visuals: number | null;
   pricing: number | null;
   relatability: number | null;
+  talking_points: number | null;
   overall: number | null;
 };
 
 export type Profile = { id: string; name: string; avatar_url: string | null; is_admin: boolean };
 
-export type CriterionKey = "aesthetics" | "visuals" | "pricing" | "relatability";
+export type CriterionKey = "aesthetics" | "visuals" | "pricing" | "relatability" | "talking_points";
 
 export const CRITERIA: { key: CriterionKey; label: string; hint: string; color: string }[] = [
   { key: "aesthetics", label: "Aesthetics", hint: "Design, build, how it looks in hand", color: "#e8501a" },
   { key: "visuals", label: "Visuals", hint: "Display, camera output, on-screen quality", color: "#16917f" },
   { key: "pricing", label: "Price", hint: "Value for money", color: "#2f8a4f" },
   { key: "relatability", label: "TAM", hint: "Would our audience want it?", color: "#d68a12" },
+  { key: "talking_points", label: "Talking Points", hint: "Enough to talk about in a video?", color: "#6b4fa0" },
 ];
+
+/** One person's average: the mean of the criteria they scored (older ratings may lack Talking Points). */
+export function ratingAvg(r: Partial<Record<CriterionKey, number | string | null>> | null | undefined): number | null {
+  if (!r) return null;
+  const v = CRITERIA.map((c) => r[c.key]).filter((x) => x != null && x !== "").map(Number).filter((x) => !Number.isNaN(x));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
 
 export type ImportResult = {
   name: string;

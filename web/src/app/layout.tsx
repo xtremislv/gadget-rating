@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Gadget Rating",
-  description: "A shared gadget bench. Add gadgets by link and rate them on Aesthetics, Visuals, Price and TAM.",
+  description: "A shared gadget bench. Add gadgets by link and rate them on Aesthetics, Visuals, Price, TAM and Talking Points.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f6f3ee" };
 

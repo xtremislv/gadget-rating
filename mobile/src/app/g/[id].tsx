@@ -7,8 +7,8 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { draftStore, isVideoFile, useGadget, youtubeId } from "@/lib/data";
-import { ACCENT, useTheme } from "@/lib/theme";
-import { CRITERIA, fmt, type CriterionKey } from "@/lib/types";
+import { useTheme } from "@/lib/theme";
+import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
 import { Avatar, Btn, Meters } from "@/components/ui";
 
 type Vals = Record<CriterionKey, number>;
@@ -26,27 +26,33 @@ export default function GadgetScreen() {
   const me = session!.user.id;
   const { gadget: g, ratings, people, state, reload } = useGadget(id);
   const mineRow = ratings.find((r) => r.user_id === me);
-  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5 });
+  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5 });
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (mineRow) {
-      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability });
+      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability, talking_points: mineRow.talking_points == null ? 5 : +mineRow.talking_points });
       setNote(mineRow.note ?? "");
     }
   }, [mineRow?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const avg = useMemo(() => {
     if (!ratings.length) return null;
-    const a = Object.fromEntries(CRITERIA.map(({ key }) => [key, ratings.reduce((s, r) => s + Number(r[key]), 0) / ratings.length])) as Vals;
-    return { ...a, overall: (a.aesthetics + a.visuals + a.pricing + a.relatability) / 4 };
+    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack Talking Points).
+    const a = Object.fromEntries(CRITERIA.map(({ key }) => {
+      const v = ratings.map((r) => r[key]).filter((x) => x != null).map(Number);
+      return [key, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null];
+    })) as Record<CriterionKey, number | null>;
+    const per = ratings.map((r) => ratingAvg(r)).filter((x): x is number => x != null);
+    return { ...a, overall: per.length ? per.reduce((s, x) => s + x, 0) / per.length : null };
   }, [ratings]);
 
   if (state === "loading") return <Text style={{ color: t.mute, padding: 20 }}>Loading…</Text>;
   if (!g) return <Text style={{ color: t.ink, padding: 20 }}>This gadget isn&apos;t in the catalogue any more.</Text>;
 
+  const tpMissing = !!mineRow && mineRow.talking_points == null;
   const name = (uid: string) => (uid === me ? "You" : people[uid]?.name || "Someone");
   const canDelete = g.added_by === me || profile?.is_admin;
   const yt = g.video_url ? youtubeId(g.video_url) : null;
@@ -94,16 +100,21 @@ export default function GadgetScreen() {
         </View>
 
         <View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
-          <Text style={[styles.h, { color: t.ink }]}>Your rating</Text>
-          {CRITERIA.map(({ key, label, hint }) => (
+          <Text style={[styles.h, { color: t.ink }]}>{mineRow ? "Your rating" : "Rate this gadget"}  <Text style={{ fontSize: 14, color: t.mute, fontWeight: "600" }}>You: {fmt(ratingAvg(vals))}/10</Text></Text>
+          {tpMissing && (
+            <Text style={{ backgroundColor: t.soft, color: t.ink, padding: 10, borderRadius: 10, marginBottom: 8, fontSize: 13 }}>
+              New criterion: <Text style={{ fontWeight: "700" }}>Talking Points</Text>. You rated this before it existed. Set it below and tap Update my rating.
+            </Text>
+          )}
+          {CRITERIA.map(({ key, label, hint, color }) => (
             <View key={key} style={{ marginBottom: 6 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
                 <Text style={{ color: t.ink, fontWeight: "600", fontSize: 15 }}>{label} <Text style={{ color: t.mute, fontWeight: "400", fontSize: 12 }}>{hint}</Text></Text>
-                <Text style={{ color: t.ink, fontWeight: "800", fontSize: 18 }}>{fmt(vals[key])}</Text>
+                <Text style={{ color, fontWeight: "800", fontSize: 18 }}>{fmt(vals[key])}</Text>
               </View>
               <Slider minimumValue={0} maximumValue={10} step={0.5} value={vals[key]}
                 onValueChange={(v) => setVals((cur) => ({ ...cur, [key]: v }))}
-                minimumTrackTintColor={ACCENT} thumbTintColor={ACCENT} maximumTrackTintColor={t.line}
+                minimumTrackTintColor={color} thumbTintColor={color} maximumTrackTintColor={t.line}
                 accessibilityLabel={`${label} rating`} style={{ height: 40 }} />
             </View>
           ))}
@@ -123,7 +134,7 @@ export default function GadgetScreen() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Avatar name={people[r.user_id]?.name} url={people[r.user_id]?.avatar_url} />
               <Text style={{ color: t.ink, fontWeight: "700", flex: 1 }}>{name(r.user_id)}</Text>
-              <Text style={{ color: t.ink, fontWeight: "800", fontSize: 18 }}>{fmt((+r.aesthetics + +r.visuals + +r.pricing + +r.relatability) / 4)}</Text>
+              <Text style={{ color: t.ink, fontWeight: "800", fontSize: 18 }}>{fmt(ratingAvg(r))}</Text>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
               {CRITERIA.map((c) => <Text key={c.key} style={{ color: t.mute, fontSize: 13 }}>{c.label} <Text style={{ color: t.ink, fontWeight: "700" }}>{fmt(r[c.key])}</Text></Text>)}

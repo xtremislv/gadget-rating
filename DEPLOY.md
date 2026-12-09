@@ -152,6 +152,12 @@ Once that table has any rows, only matching accounts can see or add anything. De
 
 ---
 
+## Upgrading an existing setup
+
+**v3 — Talking Points criterion.** If your Supabase project was set up before Talking Points existed, run `supabase/migration-002-talking-points.sql` once (SQL Editor → New query → paste → Run). It's safe to run twice. Existing ratings keep working: their Talking Points shows "–" until that person adds it, and their average uses the criteria they did score. Then push the code (Netlify redeploys the site) and build a new APK (Step 7).
+
+---
+
 ## Running it on your PC (optional)
 
 **Website**
