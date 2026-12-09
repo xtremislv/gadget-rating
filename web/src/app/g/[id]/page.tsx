@@ -7,6 +7,7 @@ import { useGadget } from "@/lib/useCatalogue";
 import { Avatar, useSession } from "@/components/session";
 import { Meters, Shot, TopBar, domainOf, isVideoFile, safeHttps, youtubeEmbed } from "@/components/ui";
 import { GadgetModal } from "@/components/GadgetForm";
+import { HistoryPanel } from "@/components/History";
 import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
 
 type Vals = Record<CriterionKey, number>;
@@ -205,6 +206,8 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
         )}
 
         {!hasVideo && videoSection}
+
+        <HistoryPanel gadgetId={g.id} refreshKey={g.updated_at} onRestored={reload} />
       </main>
       {editing && <GadgetModal key={g.updated_at} initial={g} editingId={g.id} onClose={() => { setEditing(false); reload(); }} />}
     </>

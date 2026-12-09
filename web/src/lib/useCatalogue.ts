@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase/client";
 import { ratingAvg, type Gadget, type Profile, type Rating, type Scores } from "./types";
+import type { HistoryEntry } from "./history";
 
 type RaterRow = Pick<Rating, "gadget_id" | "user_id" | "aesthetics" | "visuals" | "pricing" | "relatability" | "talking_points">;
 
@@ -98,4 +99,48 @@ export function useGadget(id: string) {
   }, [id, load]);
 
   return { gadget, ratings, people, state, reload: load };
+}
+
+/** Edit history for one gadget (newest first), with the editors' profiles. */
+export function useHistory(gadgetId: string, refreshKey?: string) {
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [people, setPeople] = useState<Record<string, Profile>>({});
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const sb = supabase();
+    const { data } = await sb.from("gadget_history").select("*").eq("gadget_id", gadgetId).order("id", { ascending: false }).limit(50);
+    const rows = (data as HistoryEntry[]) || [];
+    const ids = [...new Set(rows.map((r) => r.changed_by).filter(Boolean))] as string[];
+    if (ids.length) {
+      const p = await sb.from("profiles").select("id,name,avatar_url,is_admin").in("id", ids);
+      setPeople(Object.fromEntries(((p.data as Profile[]) || []).map((x) => [x.id, x])));
+    }
+    setEntries(rows);
+    setLoading(false);
+  }, [gadgetId]);
+
+  useEffect(() => { load(); }, [load, refreshKey]);
+  return { entries, people, loading, reload: load };
+}
+
+/** Recently deleted gadgets that are not back on the board. */
+export function useDeleted(enabled: boolean, liveIds: string[]) {
+  const [rows, setRows] = useState<HistoryEntry[]>([]);
+  const key = liveIds.join(",");
+  const load = useCallback(async () => {
+    if (!enabled) return;
+    const { data } = await supabase().from("gadget_history").select("*").eq("action", "delete").order("id", { ascending: false }).limit(30);
+    const live = new Set(key.split(","));
+    const seen = new Set<string>();
+    setRows(((data as HistoryEntry[]) || []).filter((r) => !live.has(r.gadget_id) && !seen.has(r.gadget_id) && seen.add(r.gadget_id)));
+  }, [enabled, key]);
+  useEffect(() => { load(); }, [load]);
+  return { deleted: rows, reload: load };
+}
+
+/** Puts a gadget back to the version saved in a history entry (see restore_gadget in the database). */
+export async function restoreFromHistory(historyId: number): Promise<string | null> {
+  const { error } = await supabase().rpc("restore_gadget", { p_history_id: historyId });
+  return error ? error.message : null;
 }

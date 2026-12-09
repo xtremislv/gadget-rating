@@ -156,6 +156,24 @@ Once that table has any rows, only matching accounts can see or add anything. De
 
 **v3 — Talking Points criterion.** If your Supabase project was set up before Talking Points existed, run `supabase/migration-002-talking-points.sql` once (SQL Editor → New query → paste → Run). It's safe to run twice. Existing ratings keep working: their Talking Points shows "–" until that person adds it, and their average uses the criteria they did score. Then push the code (Netlify redeploys the site) and build a new APK (Step 7).
 
+**v4 — Edit history, crash reporting, over-the-air updates.**
+
+1. **Edit history:** run `supabase/migration-003-edit-history.sql` once in the SQL Editor. From then on every add, edit and delete is recorded automatically. You'll find it under *Edit history* at the bottom of each gadget page (with *Undo this edit*), plus *Recently deleted* at the bottom of the home page for admins and for whoever added the gadget.
+2. **Crash & error reporting (Sentry, free plan):**
+   - Sign up at sentry.io and create **two projects**: one **Next.js** (website) and one **React Native** (app). Each one shows a **DSN**, a link starting `https://…@…ingest.sentry.io/…`. DSNs are public by design.
+   - Website: in Netlify → Site configuration → Environment variables, add `NEXT_PUBLIC_SENTRY_DSN` = the Next.js DSN, then redeploy.
+   - App: in `mobile/.env`, add `EXPO_PUBLIC_SENTRY_DSN=` followed by the React Native DSN.
+   - Until a DSN is set, reporting stays off and nothing is sent.
+   - Optional, for readable stack traces: create a Sentry auth token. Add `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` in Netlify (never in a file). For the app, add the token as an EAS secret and remove `SENTRY_DISABLE_AUTO_UPLOAD` from `mobile/eas.json`.
+   - What you'll see: crashes and errors from both apps, a report each time the app has to sign someone out (with the reason), and which shops' links fail to import.
+3. **Over-the-air updates:** build one new APK (Step 7) and install it over the old one. After that, most changes reach phones without a new APK:
+   ```powershell
+   cd mobile
+   npm run update -- --message "What changed"
+   ```
+   Phones download the update in the background and show *"A new version of the app is ready" → Restart*.
+   **Still needs a new APK:** adding a package with native code, changing `app.json` (icon, permissions, plugins), or a new Expo version. When you do that, bump `"version"` in `mobile/app.json` (e.g. 1.0.0 → 1.1.0) **before** building. Updates only go to APKs with the same version, so an old APK never receives code it can't run.
+
 ---
 
 ## Running it on your PC (optional)

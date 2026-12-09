@@ -16,6 +16,8 @@ A shared gadget catalogue for a team. Paste a product link and the app pulls in 
 - Reference video: YouTube (embedded on web) or Instagram link, or an uploaded clip of up to 50 MB
 - Ratings from 0 to 10 in half-steps on 4 criteria, plus an optional note; edit or remove your own any time
 - Per-gadget table of everyone's scores and the group average; catalogue sorted by overall score or any one criterion, or filtered to "Not rated by me"
+- Edit history: every add, edit and delete is recorded, with one-tap undo and restore of deleted gadgets (with their ratings)
+- Crash & error reporting (Sentry) for both apps; over-the-air updates for the Android app
 - Database security rules: you can only write your own ratings, only the person who added a gadget (or an admin) can delete it, and media uploads go into your own folder
 
 ## Layout

@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
+import * as Sentry from "@sentry/nextjs";
 import { usePathname, useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
@@ -22,6 +23,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Tag crash reports with the user's id (no email) so problems can be traced to a person if needed.
+  useEffect(() => { Sentry.setUser(session ? { id: session.user.id } : null); }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!session) { setProfile(null); return; }

@@ -1,4 +1,5 @@
 import { requestUser } from "@/lib/supabase/server";
+import * as Sentry from "@sentry/nextjs";
 import { extractProduct } from "@/lib/scrape";
 
 export const maxDuration = 20;
@@ -31,9 +32,16 @@ export async function POST(req: Request) {
 
   try {
     const result = await extractProduct(url);
+    // Track which shops only give partial details: useful for deciding how to improve importing.
+    if (result.partial) Sentry.captureMessage("Import: partial details", { level: "info", tags: { site: new URL(result.source_url).hostname } });
     return Response.json(result, { headers: cors });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Couldn't read that page.";
+    Sentry.captureMessage("Import: page could not be read", { level: "warning", tags: { site: safeHost(url) }, extra: { reason: msg } });
     return Response.json({ error: `Couldn't read that page (${msg}). You can still add it by hand.` }, { status: 422, headers: cors });
   }
+}
+
+function safeHost(u: string) {
+  try { return new URL(u).hostname; } catch { return "invalid"; }
 }

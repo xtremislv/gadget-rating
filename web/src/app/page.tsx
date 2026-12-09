@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar, useSession } from "@/components/session";
 import { Legend, Meters, Shot, TopBar, domainOf } from "@/components/ui";
 import { GadgetModal } from "@/components/GadgetForm";
+import { RecentlyDeleted } from "@/components/History";
 import { useCatalogue } from "@/lib/useCatalogue";
 import { CRITERIA, fmt, type CriterionKey } from "@/lib/types";
 
@@ -123,6 +124,7 @@ export default function Home() {
             );
           })}
         </div>
+        {!loading && <RecentlyDeleted liveIds={gadgets.map((g) => g.id)} />}
       </main>
       {modal && <GadgetModal autoFetch={modal.fetch} onClose={() => setModal(null)} />}
     </>

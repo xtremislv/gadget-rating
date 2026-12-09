@@ -217,4 +217,18 @@ tfoot td:first-child { border-radius: 10px 0 0 10px; } tfoot td:last-child { bor
 .gbtn:hover { border-color: #cfc7ba; }
 .loading { min-height: 60dvh; display: grid; place-items: center; color: var(--mute); }
 
+/* edit history */
+details.history > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+details.history > summary::-webkit-details-marker { display: none; }
+details.history > summary h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+details.history > summary h2::after { content: " ▾"; font-size: 14px; color: var(--mute); }
+details.history[open] > summary h2::after { content: " ▴"; }
+.hist { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.hist > li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+.hist > li:first-child { border-top: 0; }
+.hist .hbody { flex: 1; min-width: 0; font-size: 15px; }
+.hist .hbody ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink2); font-size: 14px; }
+.hist .hbody ul li { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .hist > li { flex-wrap: wrap; } .hist .hbody { flex-basis: calc(100% - 42px); } .hist > li > .btn, .hist > li > .acts { margin-left: 42px; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
