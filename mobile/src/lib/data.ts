@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, API_URL } from "./supabase";
 import type { Gadget, ImportResult, Profile, Rating, Scores } from "./types";
+import type { HistoryEntry } from "./history";
 
 export function useCatalogue(userId?: string) {
   const [gadgets, setGadgets] = useState<Gadget[]>([]);
@@ -112,3 +113,29 @@ export function youtubeId(u: string): string | null {
   }
 }
 export const isVideoFile = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u);
+
+/** Edit history for one gadget (newest first), with the editors' profiles. */
+export function useHistory(gadgetId: string, refreshKey?: string) {
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [people, setPeople] = useState<Record<string, Profile>>({});
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    const { data } = await supabase.from("gadget_history").select("*").eq("gadget_id", gadgetId).order("id", { ascending: false }).limit(50);
+    const rows = (data as HistoryEntry[]) || [];
+    const ids = [...new Set(rows.map((r) => r.changed_by).filter(Boolean))] as string[];
+    if (ids.length) {
+      const p = await supabase.from("profiles").select("id,name,avatar_url,is_admin").in("id", ids);
+      setPeople(Object.fromEntries(((p.data as Profile[]) || []).map((x) => [x.id, x])));
+    }
+    setEntries(rows);
+    setLoading(false);
+  }, [gadgetId]);
+  useEffect(() => { load(); }, [load, refreshKey]);
+  return { entries, people, loading, reload: load };
+}
+
+/** Puts a gadget back to the version saved in a history entry (restore_gadget in the database). */
+export async function restoreFromHistory(historyId: number): Promise<string | null> {
+  const { error } = await supabase.rpc("restore_gadget", { p_history_id: historyId });
+  return error ? error.message : null;
+}

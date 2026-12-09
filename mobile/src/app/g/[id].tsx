@@ -10,6 +10,7 @@ import { draftStore, isVideoFile, useGadget, youtubeId } from "@/lib/data";
 import { useTheme } from "@/lib/theme";
 import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
 import { Avatar, Btn, Meters } from "@/components/ui";
+import { HistorySection } from "@/components/HistorySection";
 
 type Vals = Record<CriterionKey, number>;
 const W = Dimensions.get("window").width;
@@ -160,6 +161,8 @@ export default function GadgetScreen() {
               </View>
             ) : <Text style={{ color: t.mute }}>No video yet. Tap Edit to add one.</Text>}
         </View>
+
+        <HistorySection gadgetId={g.id} refreshKey={g.updated_at} me={me} onRestored={reload} />
       </View>
     </ScrollView>
   );

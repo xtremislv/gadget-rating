@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import "@/lib/monitoring"; // first, so crashes during start-up are caught too
+import { useEffect, useState } from "react";
+import { ActivityIndicator, AppState, Text, View } from "react-native";
+import * as Updates from "expo-updates";
+import { Sentry } from "@/lib/monitoring";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ACCENT, useTheme } from "@/lib/theme";
 import { Btn, Meters } from "@/components/ui";
@@ -48,6 +51,7 @@ function Gate() {
     );
 
   return (
+    <View style={{ flex: 1 }}>
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: t.bg },
@@ -61,10 +65,44 @@ function Gate() {
       <Stack.Screen name="edit" options={{ title: "Gadget", presentation: "modal" }} />
       <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
     </Stack>
+    <UpdateBanner />
+    </View>
   );
 }
 
-export default function RootLayout() {
+/**
+ * Over-the-air updates: the app checks for a new version on start and whenever it comes back to
+ * the foreground (at most every 30 min), downloads it in the background, then offers a restart.
+ */
+function UpdateBanner() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { isUpdatePending } = Updates.useUpdates();
+
+  useEffect(() => {
+    if (!Updates.isEnabled) return;
+    let last = Date.now();
+    const sub = AppState.addEventListener("change", async (state) => {
+      if (state !== "active" || Date.now() - last < 30 * 60 * 1000) return;
+      last = Date.now();
+      try {
+        const r = await Updates.checkForUpdateAsync();
+        if (r.isAvailable) await Updates.fetchUpdateAsync();
+      } catch { /* offline or no update: try again later */ }
+    });
+    return () => sub.remove();
+  }, []);
+
+  if (!isUpdatePending) return null;
+  return (
+    <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12, backgroundColor: t.card, borderColor: t.line, borderWidth: 1, borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 12, elevation: 6, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 12 }}>
+      <Text style={{ flex: 1, color: t.ink, fontWeight: "600" }}>A new version of the app is ready.</Text>
+      <Btn primary title="Restart" onPress={() => Updates.reloadAsync()} />
+    </View>
+  );
+}
+
+function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
@@ -74,3 +112,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

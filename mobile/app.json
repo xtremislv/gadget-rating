@@ -37,7 +37,8 @@
           "photosPermission": "Pick photos and clips of gadgets to add to the catalogue."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@sentry/react-native"
     ],
     "scheme": "gadgetrating",
     "experiments": {
@@ -53,6 +54,14 @@
         "projectId": "c4c712ca-8722-4a59-ad1c-589bc3629635"
       }
     },
-    "owner": "lovyverma"
+    "owner": "lovyverma",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c4c712ca-8722-4a59-ad1c-589bc3629635",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

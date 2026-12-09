@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as SecureStore from "expo-secure-store";
 import { makeRedirectUri } from "expo-auth-session";
 import { supabase } from "./supabase";
+import { authBreadcrumb, reportError, reportUnexpectedSignOut, setMonitoringUser } from "./monitoring";
 import type { Profile } from "./types";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -62,11 +63,17 @@ export async function restoreSession(): Promise<Restored> {
       ? { session: null, status: "offline" }
       : { session: null, status: "signedOut" };
   }
+  authBreadcrumb("saved session missing, restoring from backup");
   const r = await supabase.auth.refreshSession({ refresh_token: backup });
-  if (r.data.session) return { session: r.data.session, status: "signedIn" };
+  if (r.data.session) {
+    authBreadcrumb("restored from backup");
+    return { session: r.data.session, status: "signedIn" };
+  }
   if (isNetworkError(r.error)) return { session: null, status: "offline" };
   await clearBackup();
-  return { session: null, status: "signedOut", reason: r.error?.message || error?.message || "Your sign-in expired." };
+  const reason = r.error?.message || error?.message || "Your sign-in expired.";
+  reportUnexpectedSignOut(reason);
+  return { session: null, status: "signedOut", reason };
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -89,7 +96,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     restoring.current = true;
     setStatus("loading");
     try { apply(await restoreSession()); }
-    catch (e) { apply({ session: null, status: "offline", reason: (e as Error).message }); }
+    catch (e) { reportError(e, "restoreSession"); apply({ session: null, status: "offline", reason: (e as Error).message }); }
     finally { restoring.current = false; }
   }, [apply]);
 
@@ -110,6 +117,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setStatus("signedOut");
           setReason(null);
         } else {
+          authBreadcrumb("supabase signed out on its own");
           // Supabase dropped the session without the user asking: try the backup first.
           // (Deferred: Supabase must not be called from inside this callback.)
           setTimeout(runRestore, 0);
@@ -118,6 +126,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [runRestore]);
+
+  useEffect(() => { setMonitoringUser(session?.user.id ?? null); }, [session?.user.id]);
 
   useEffect(() => {
     if (!session) { setProfile(null); return; }
