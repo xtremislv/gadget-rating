@@ -174,6 +174,15 @@ Once that table has any rows, only matching accounts can see or add anything. De
    Phones download the update in the background and show *"A new version of the app is ready" → Restart*.
    **Still needs a new APK:** adding a package with native code, changing `app.json` (icon, permissions, plugins), or a new Expo version. When you do that, bump `"version"` in `mobile/app.json` (e.g. 1.0.0 → 1.1.0) **before** building. Updates only go to APKs with the same version, so an old APK never receives code it can't run.
 
+**v5 — Several reference videos per gadget.**
+
+1. Run `supabase/migration-004-multiple-videos.sql` once in a new SQL Editor tab. Existing videos move into the new list automatically.
+2. Push the code. Netlify redeploys the website.
+3. App:
+   - If your phones already have the APK with over-the-air updates (v4), run `cd mobile` then `npm run update -- --message "Multiple reference videos"`. No new APK is needed.
+   - Otherwise, build and install a new APK (Step 7).
+   - Phones still on an older version keep working. They see and edit the first video only, and the database keeps the full list in step.
+
 ---
 
 ## Running it on your PC (optional)

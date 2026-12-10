@@ -9,11 +9,23 @@ export type Gadget = {
   images: string[];
   video_url: string | null;
   video_caption: string | null;
+  videos: VideoRef[];
   source_url: string | null;
   added_by: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** One reference video: a YouTube/Instagram/other link, or an uploaded clip. */
+export type VideoRef = { url: string; caption?: string | null };
+
+/** All of a gadget's reference videos (falls back to the single video of older records). */
+export function gadgetVideos(g: { videos?: VideoRef[] | null; video_url?: string | null; video_caption?: string | null } | null | undefined): VideoRef[] {
+  if (!g) return [];
+  const list = Array.isArray(g.videos) ? g.videos.filter((v) => v && typeof v.url === "string" && v.url) : [];
+  if (list.length) return list;
+  return g.video_url ? [{ url: g.video_url, caption: g.video_caption }] : [];
+}
 
 export type Rating = {
   gadget_id: string;

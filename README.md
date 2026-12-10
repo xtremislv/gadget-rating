@@ -13,7 +13,7 @@ A shared gadget catalogue for a team. Paste a product link and the app pulls in 
 - One shared catalogue; changes show up live for everyone
 - Import from link: reads the product's JSON-LD / OpenGraph data, plus Amazon-specific fields, on the server
 - Photos: imported from the shop page, uploaded, pasted from the clipboard, or added as image links
-- Reference video: YouTube (embedded on web) or Instagram link, or an uploaded clip of up to 50 MB
+- Reference videos: up to 12 per gadget, each a YouTube (embedded on web) or Instagram link or an uploaded clip of up to 50 MB, with captions and a switchable player
 - Ratings from 0 to 10 in half-steps on 4 criteria, plus an optional note; edit or remove your own any time
 - Per-gadget table of everyone's scores and the group average; catalogue sorted by overall score or any one criterion, or filtered to "Not rated by me"
 - Edit history: every add, edit and delete is recorded, with one-tap undo and restore of deleted gadgets (with their ratings)

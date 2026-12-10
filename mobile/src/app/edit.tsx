@@ -8,8 +8,10 @@ import { useSession } from "@/lib/session";
 import { draftStore, uploadMedia } from "@/lib/data";
 import { useTheme } from "@/lib/theme";
 import { Btn } from "@/components/ui";
+import { gadgetVideos, type VideoRef } from "@/lib/types";
 
 const MAX_VIDEO = 50 * 1024 * 1024;
+const MAX_VIDEOS = 12;
 
 export default function EditScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -19,8 +21,10 @@ export default function EditScreen() {
   const [f, setF] = useState({
     name: initial.name ?? "", brand: initial.brand ?? "", category: initial.category ?? "", price: initial.price ?? "",
     summary: initial.summary ?? "", features: (initial.features ?? []).join("\n"),
-    source_url: initial.source_url ?? "", video_url: initial.video_url ?? "",
+    source_url: initial.source_url ?? "",
   });
+  const [videos, setVideos] = useState<VideoRef[]>(() => gadgetVideos(initial));
+  const [newVid, setNewVid] = useState({ url: "", caption: "" });
   const [images, setImages] = useState<string[]>(initial.images ?? []);
   const [msg, setMsg] = useState(initial._note ?? (initial.partial ? "The page only gave part of the details. Fill in the rest." : initial.name && !id ? "Imported from the link. Check everything, then save." : ""));
   const [busy, setBusy] = useState(false);
@@ -35,7 +39,7 @@ export default function EditScreen() {
       try {
         const u = await uploadMedia(session!.user.id, a.uri, a.mimeType);
         if (kind === "images") setImages((cur) => [...cur, u]);
-        else setF((cur) => ({ ...cur, video_url: u }));
+        else addVideoRef({ url: u, caption: newVid.caption.trim() || null });
       } catch (e) {
         setMsg("Upload failed: " + (e as Error).message);
         return;
@@ -44,13 +48,35 @@ export default function EditScreen() {
     setMsg(kind === "videos" ? "Clip uploaded." : "");
   }
 
+  function addVideoRef(v: VideoRef) {
+    if (videos.length >= MAX_VIDEOS) { setMsg(`Up to ${MAX_VIDEOS} videos per gadget.`); return; }
+    if (videos.some((x) => x.url === v.url)) { setMsg("That video is already in the list."); return; }
+    setVideos((cur) => [...cur, v]);
+    setNewVid({ url: "", caption: "" });
+  }
+  function addVideoLink() {
+    const u = newVid.url.trim();
+    if (!/^https:\/\//i.test(u)) { setMsg("Paste a full video link starting with https://"); return; }
+    addVideoRef({ url: u, caption: newVid.caption.trim() || null });
+  }
+  const moveVideo = (j: number, d: number) => setVideos((cur) => {
+    const n = [...cur]; const k = j + d;
+    if (k < 0 || k >= n.length) return cur;
+    [n[j], n[k]] = [n[k], n[j]]; return n;
+  });
+
   async function save() {
     if (!f.name.trim()) { setMsg("Give it a name first."); return; }
+    // a link typed in but not yet added with "+ Add video" still counts
+    const pending = newVid.url.trim();
+    const finalVideos = [...videos, ...(/^https:\/\//i.test(pending) && !videos.some((v) => v.url === pending) ? [{ url: pending, caption: newVid.caption.trim() || null }] : [])]
+      .slice(0, MAX_VIDEOS).map((v) => ({ url: v.url.trim(), ...(v.caption?.trim() ? { caption: v.caption.trim() } : {}) }));
     setBusy(true);
     const row = {
       name: f.name.trim(), brand: f.brand.trim(), category: f.category.trim(), price: f.price.trim(), summary: f.summary.trim(),
       features: f.features.split("\n").map((s) => s.replace(/^[-•*\s]+/, "").trim()).filter(Boolean).slice(0, 30),
-      images, source_url: f.source_url.trim() || null, video_url: f.video_url.trim() || null,
+      images, source_url: f.source_url.trim() || null,
+      videos: finalVideos, video_url: finalVideos[0]?.url ?? null, video_caption: finalVideos[0]?.caption ?? null,
     };
     const res = id
       ? await supabase.from("gadgets").update(row).eq("id", id).select("id").single()
@@ -104,9 +130,30 @@ export default function EditScreen() {
         </View>
         <Btn title="Add photos" onPress={() => pick("images")} />
 
-        <Text style={[styles.label, { color: t.ink, marginTop: 6 }]}>Reference video</Text>
-        <TextInput style={input} value={f.video_url} onChangeText={set("video_url")} placeholder="YouTube / Instagram link" placeholderTextColor={t.mute} autoCapitalize="none" keyboardType="url" />
-        <Btn title="…or upload a clip (max 50 MB)" onPress={() => pick("videos")} />
+        <Text style={[styles.label, { color: t.ink, marginTop: 6 }]}>Reference videos <Text style={{ color: t.mute, fontWeight: "400" }}>(up to {MAX_VIDEOS} · first is shown first)</Text></Text>
+        {videos.map((v, j) => (
+          <View key={v.url + j} style={[styles.vrow, { borderColor: t.line, backgroundColor: t.card }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={styles.vnum}>{j + 1}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, color: t.mute, fontSize: 12 }}>{v.url}</Text>
+              <Pressable onPress={() => moveVideo(j, -1)} disabled={j === 0} hitSlop={8} accessibilityLabel={`Move video ${j + 1} up`}><Text style={{ color: j === 0 ? t.line : t.ink, fontSize: 18, paddingHorizontal: 4 }}>↑</Text></Pressable>
+              <Pressable onPress={() => moveVideo(j, 1)} disabled={j === videos.length - 1} hitSlop={8} accessibilityLabel={`Move video ${j + 1} down`}><Text style={{ color: j === videos.length - 1 ? t.line : t.ink, fontSize: 18, paddingHorizontal: 4 }}>↓</Text></Pressable>
+              <Pressable onPress={() => setVideos(videos.filter((_, k) => k !== j))} hitSlop={8} accessibilityLabel={`Remove video ${j + 1}`}><Text style={{ color: "#e53935", fontSize: 18, paddingHorizontal: 4 }}>×</Text></Pressable>
+            </View>
+            <TextInput style={[input, { minHeight: 40, paddingVertical: 6 }]} value={v.caption ?? ""} maxLength={200} placeholder="Caption (optional)" placeholderTextColor={t.mute}
+              onChangeText={(c) => setVideos(videos.map((x, k) => (k === j ? { ...x, caption: c } : x)))} />
+          </View>
+        ))}
+        {videos.length < MAX_VIDEOS && (
+          <>
+            <TextInput style={input} value={newVid.url} onChangeText={(u) => setNewVid({ ...newVid, url: u })} placeholder="YouTube / Instagram link" placeholderTextColor={t.mute} autoCapitalize="none" keyboardType="url" onSubmitEditing={addVideoLink} />
+            <TextInput style={input} value={newVid.caption} onChangeText={(c) => setNewVid({ ...newVid, caption: c })} placeholder="Caption for this video (optional)" placeholderTextColor={t.mute} maxLength={200} />
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Btn title="+ Add video" onPress={addVideoLink} style={{ flex: 1 }} />
+              <Btn title="Upload clip" onPress={() => pick("videos")} style={{ flex: 1 }} />
+            </View>
+          </>
+        )}
 
         <Btn primary busy={busy} title={id ? "Save changes" : "Add to catalogue"} onPress={save} style={{ marginTop: 12 }} />
       </ScrollView>
@@ -119,5 +166,7 @@ const styles = StyleSheet.create({
   label: { fontWeight: "600", fontSize: 14, marginBottom: -6 },
   msg: { padding: 12, borderRadius: 10, fontSize: 14 },
   thumb: { width: 88, height: 88, borderRadius: 10, overflow: "hidden", borderWidth: 1, backgroundColor: "#fff" },
+  vrow: { borderWidth: 1, borderRadius: 12, padding: 10, gap: 8 },
+  vnum: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#22201d", color: "#fff", textAlign: "center", lineHeight: 22, fontSize: 12, overflow: "hidden" },
   x: { position: "absolute", top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(0,0,0,.6)", alignItems: "center", justifyContent: "center" },
 });

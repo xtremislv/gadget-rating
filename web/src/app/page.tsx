@@ -6,7 +6,7 @@ import { Legend, Meters, Shot, TopBar, domainOf } from "@/components/ui";
 import { GadgetModal } from "@/components/GadgetForm";
 import { RecentlyDeleted } from "@/components/History";
 import { useCatalogue } from "@/lib/useCatalogue";
-import { CRITERIA, fmt, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, gadgetVideos, type CriterionKey } from "@/lib/types";
 
 type Sort = "new" | "overall" | "most" | CriterionKey | "unrated";
 
@@ -94,7 +94,7 @@ export default function Home() {
                   <Shot src={g.images[0]} alt={g.name} />
                   {dom && <span className="tag src mono">{dom}</span>}
                   {g.price && <span className="tag price">{g.price}</span>}
-                  {g.video_url && <span className="tag vid mono"><i />1 ref video</span>}
+                  {gadgetVideos(g).length > 0 && <span className="tag vid mono"><i />{gadgetVideos(g).length} ref video{gadgetVideos(g).length === 1 ? "" : "s"}</span>}
                 </div>
                 <div className="cbody">
                   <div className="chead">

@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "./session";
-import type { Gadget, ImportResult } from "@/lib/types";
+import { gadgetVideos, type Gadget, type ImportResult, type VideoRef } from "@/lib/types";
 
 export type Draft = Partial<Gadget>;
 const MAX_VIDEO = 50 * 1024 * 1024;
+const MAX_VIDEOS = 12;
 
 /**
  * Add / edit gadget popup. Paste a product link → Fetch & extract fills everything in;
@@ -20,8 +21,10 @@ export function GadgetModal({ initial = {}, editingId, autoFetch, onClose }: {
   const [url, setUrl] = useState(autoFetch ?? initial.source_url ?? "");
   const [f, setF] = useState({
     name: initial.name ?? "", brand: initial.brand ?? "", category: initial.category ?? "", price: initial.price ?? "",
-    summary: initial.summary ?? "", video_url: initial.video_url ?? "", video_caption: initial.video_caption ?? "",
+    summary: initial.summary ?? "",
   });
+  const [videos, setVideos] = useState<VideoRef[]>(() => gadgetVideos(initial));
+  const [newVid, setNewVid] = useState({ url: "", caption: "" });
   const [features, setFeatures] = useState<string[]>(initial.features ?? []);
   const [images, setImages] = useState<string[]>(initial.images ?? []);
   const [newFeat, setNewFeat] = useState("");
@@ -85,8 +88,25 @@ export function GadgetModal({ initial = {}, editingId, autoFetch, onClose }: {
     if (file.size > MAX_VIDEO) { setNote("That clip is over 50 MB. Put it on YouTube (unlisted is fine) and paste the link."); return; }
     setNote(`Uploading clip (${(file.size / 1048576).toFixed(1)} MB)…`);
     const u = await upload(file);
-    if (u) { setF((cur) => ({ ...cur, video_url: u })); setNote("Clip uploaded."); }
+    if (u) { addVideoRef({ url: u, caption: newVid.caption.trim() || file.name.replace(/\.[^.]+$/, "") }); setNote("Clip uploaded and added."); }
   }
+  function addVideoRef(v: VideoRef) {
+    if (videos.length >= MAX_VIDEOS) { setNote(`Up to ${MAX_VIDEOS} videos per gadget.`); return false; }
+    if (videos.some((x) => x.url === v.url)) { setNote("That video is already in the list."); return false; }
+    setVideos((cur) => [...cur, v]);
+    setNewVid({ url: "", caption: "" });
+    return true;
+  }
+  function addVideoLink() {
+    const u = newVid.url.trim();
+    if (!/^https:\/\//i.test(u)) { setNote("Paste a full video link starting with https://"); return; }
+    addVideoRef({ url: u, caption: newVid.caption.trim() || null });
+  }
+  const moveVideo = (j: number, d: number) => setVideos((cur) => {
+    const n = [...cur]; const k = j + d;
+    if (k < 0 || k >= n.length) return cur;
+    [n[j], n[k]] = [n[k], n[j]]; return n;
+  });
   function addFeature() {
     const lines = newFeat.split("\n").map((s) => s.trim()).filter(Boolean);
     if (lines.length) setFeatures((cur) => [...new Set([...cur, ...lines])].slice(0, 30));
@@ -95,11 +115,17 @@ export function GadgetModal({ initial = {}, editingId, autoFetch, onClose }: {
 
   async function save() {
     if (!f.name.trim()) { setNote("Give the gadget a name first."); return; }
+    // a link typed in but not yet added with "+ Add video" still counts
+    const pending = newVid.url.trim();
+    const finalVideos = [...videos, ...(/^https:\/\//i.test(pending) && !videos.some((v) => v.url === pending) ? [{ url: pending, caption: newVid.caption.trim() || null }] : [])]
+      .slice(0, MAX_VIDEOS).map((v) => ({ url: v.url.trim(), ...(v.caption?.trim() ? { caption: v.caption.trim() } : {}) }));
     setBusy(true); setNote("Saving…");
     const row = {
       name: f.name.trim(), brand: f.brand.trim(), category: f.category.trim(), price: f.price.trim(), summary: f.summary.trim(),
       features, images, source_url: url.trim() || null,
-      video_url: f.video_url.trim() || null, video_caption: f.video_caption.trim() || null,
+      videos: finalVideos,
+      // older app versions read only these two: keep them = the first video
+      video_url: finalVideos[0]?.url ?? null, video_caption: finalVideos[0]?.caption ?? null,
     };
     const sb = supabase();
     const res = editingId
@@ -190,12 +216,39 @@ export function GadgetModal({ initial = {}, editingId, autoFetch, onClose }: {
           <hr className="div" />
 
           <div className="field">
-            <span className="label">Reference video for others (optional)</span>
-            <div className="inline">
-              <input type="url" value={f.video_url} onChange={set("video_url")} placeholder="Paste a YouTube / Shorts / Instagram link, or upload a clip →" />
-              <label className="btn">Upload video<input type="file" accept="video/*" hidden onChange={(e) => addVideo(e.target.files?.[0])} /></label>
-            </div>
-            <input value={f.video_caption} onChange={set("video_caption")} maxLength={200} placeholder="Video caption (e.g. Hands-on lighting & build review)" />
+            <span className="label">Reference videos for others (optional · up to {MAX_VIDEOS})</span>
+            {videos.length > 0 && (
+              <ol className="vlist">
+                {videos.map((v, j) => (
+                  <li key={v.url + j}>
+                    <span className="vn mono">{j + 1}</span>
+                    <div className="vbody">
+                      <a href={v.url} target="_blank" rel="noopener noreferrer" className="sm vurl">{v.url}</a>
+                      <input value={v.caption ?? ""} maxLength={200} placeholder="Caption (optional)" aria-label={`Caption for video ${j + 1}`}
+                        onChange={(e) => setVideos(videos.map((x, k) => (k === j ? { ...x, caption: e.target.value } : x)))} />
+                    </div>
+                    <div className="vacts">
+                      <button className="btn sm ghost" onClick={() => moveVideo(j, -1)} disabled={j === 0} aria-label={`Move video ${j + 1} up`}>↑</button>
+                      <button className="btn sm ghost" onClick={() => moveVideo(j, 1)} disabled={j === videos.length - 1} aria-label={`Move video ${j + 1} down`}>↓</button>
+                      <button className="btn sm ghost danger" onClick={() => setVideos(videos.filter((_, k) => k !== j))} aria-label={`Remove video ${j + 1}`}>×</button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {videos.length < MAX_VIDEOS && (
+              <>
+                <div className="inline">
+                  <input type="url" value={newVid.url} onChange={(e) => setNewVid({ ...newVid, url: e.target.value })}
+                    placeholder="Paste a YouTube / Shorts / Instagram link…"
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addVideoLink(); } }} />
+                  <button className="btn" onClick={addVideoLink}>+ Add video</button>
+                  <label className="btn">Upload clip<input type="file" accept="video/*" hidden onChange={(e) => { addVideo(e.target.files?.[0]); e.target.value = ""; }} /></label>
+                </div>
+                <input value={newVid.caption} onChange={(e) => setNewVid({ ...newVid, caption: e.target.value })} maxLength={200} placeholder="Caption for this video (e.g. Hands-on lighting & build review)" />
+              </>
+            )}
+            <p className="hint">The first video is the one shown first on the gadget page. Use ↑ ↓ to reorder.</p>
           </div>
         </div>
 

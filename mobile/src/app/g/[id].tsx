@@ -2,23 +2,19 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Dimensions, FlatList, Linking, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import Slider from "@react-native-community/slider";
-import { useVideoPlayer, VideoView } from "expo-video";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
-import { draftStore, isVideoFile, useGadget, youtubeId } from "@/lib/data";
+import { draftStore, useGadget } from "@/lib/data";
+import { VideoList } from "@/components/VideoList";
 import { useTheme } from "@/lib/theme";
-import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, gadgetVideos, ratingAvg, type CriterionKey } from "@/lib/types";
 import { Avatar, Btn, Meters } from "@/components/ui";
 import { HistorySection } from "@/components/HistorySection";
 
 type Vals = Record<CriterionKey, number>;
 const W = Dimensions.get("window").width;
 
-function ClipPlayer({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri);
-  return <VideoView player={player} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 14, backgroundColor: "#000" }} nativeControls />;
-}
 
 export default function GadgetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,7 +52,7 @@ export default function GadgetScreen() {
   const tpMissing = !!mineRow && mineRow.talking_points == null;
   const name = (uid: string) => (uid === me ? "You" : people[uid]?.name || "Someone");
   const canDelete = g.added_by === me || profile?.is_admin;
-  const yt = g.video_url ? youtubeId(g.video_url) : null;
+  const videos = gadgetVideos(g);
 
   async function save() {
     setSaving(true);
@@ -152,14 +148,9 @@ export default function GadgetScreen() {
         )}
 
         <View style={{ gap: 8 }}>
-          <Text style={[styles.h, { color: t.ink }]}>Reference video</Text>
-          {g.video_url && isVideoFile(g.video_url) ? <ClipPlayer uri={g.video_url} />
-            : g.video_url?.startsWith("https://") ? (
-              <View style={{ gap: 8 }}>
-                {yt && <Image source={{ uri: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` }} style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 14 }} />}
-                <Btn primary title={yt ? "Watch on YouTube ↗" : "Watch reference video ↗"} onPress={() => Linking.openURL(g.video_url!)} />
-              </View>
-            ) : <Text style={{ color: t.mute }}>No video yet. Tap Edit to add one.</Text>}
+          <Text style={[styles.h, { color: t.ink }]}>Reference video{videos.length > 1 ? `s (${videos.length})` : ""}</Text>
+          {videos.length ? <VideoList key={g.updated_at} videos={videos} />
+            : <Text style={{ color: t.mute }}>No video yet. Tap Edit to add one.</Text>}
         </View>
 
         <HistorySection gadgetId={g.id} refreshKey={g.updated_at} me={me} onRestored={reload} />

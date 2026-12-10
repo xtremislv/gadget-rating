@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useGadget } from "@/lib/useCatalogue";
 import { Avatar, useSession } from "@/components/session";
-import { Meters, Shot, TopBar, domainOf, isVideoFile, safeHttps, youtubeEmbed } from "@/components/ui";
+import { Meters, Shot, TopBar, domainOf, safeHttps } from "@/components/ui";
+import { VideoGallery } from "@/components/Videos";
 import { GadgetModal } from "@/components/GadgetForm";
 import { HistoryPanel } from "@/components/History";
-import { CRITERIA, fmt, ratingAvg, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, gadgetVideos, ratingAvg, type CriterionKey } from "@/lib/types";
 
 type Vals = Record<CriterionKey, number>;
 
@@ -76,19 +77,19 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
   if (state === "missing" || !g)
     return <><TopBar /><main className="wrap page"><p className="msg">This gadget isn&apos;t on the bench any more.</p><div><Link href="/" className="btn">Back to all gadgets</Link></div></main></>;
 
-  const yt = g.video_url ? youtubeEmbed(g.video_url) : null;
-  const vid = safeHttps(g.video_url);
+  const videos = gadgetVideos(g);
   const canDelete = g.added_by === me || profile?.is_admin;
   const name = (uid: string) => (uid === me ? "You" : people[uid]?.name || "Someone");
   const dom = domainOf(g.source_url);
-  const hasVideo = Boolean(yt || vid);
+  const hasVideo = videos.length > 0;
   // With a video, it sits above "Rate this gadget" so people watch before scoring; without one, the "add a video" prompt stays at the bottom.
   const videoSection = (
     <section>
-      <div className="sec-h"><h2>Reference video</h2>{g.video_caption && <span className="sm mute">{g.video_caption}</span>}</div>
-      {yt ? <iframe className="video" src={yt} title={g.video_caption || "Reference video"} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
-        : vid && isVideoFile(vid) ? <video className="video" src={vid} controls preload="metadata" />
-        : vid ? <a className="btn pri" href={vid} target="_blank" rel="noopener noreferrer">Watch reference video ↗</a>
+      <div className="sec-h">
+        <h2>Reference video{videos.length > 1 ? "s" : ""}</h2>
+        <span className="acts">{videos.length > 1 && <span className="sm mute mono">{videos.length} VIDEOS</span>}{hasVideo && <button className="btn sm" onClick={() => setEditing(true)}>+ Add video</button>}</span>
+      </div>
+      {hasVideo ? <VideoGallery key={g.updated_at} videos={videos} />
         : <div className="empty" style={{ padding: 36 }}><p className="mute" style={{ margin: "0 0 12px" }}>No reference video yet.</p><button className="btn" onClick={() => setEditing(true)}>Add a video</button></div>}
     </section>
   );

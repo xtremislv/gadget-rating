@@ -11,7 +11,7 @@ export type HistoryEntry = {
   new_data: Partial<Gadget> | null;
 };
 
-const FIELDS: { key: keyof Gadget; label: string; kind: "text" | "list" | "count" | "link" }[] = [
+const FIELDS: { key: keyof Gadget; label: string; kind: "text" | "list" | "count" | "link" | "videos" }[] = [
   { key: "name", label: "Name", kind: "text" },
   { key: "brand", label: "Brand", kind: "text" },
   { key: "category", label: "Category", kind: "text" },
@@ -19,6 +19,8 @@ const FIELDS: { key: keyof Gadget; label: string; kind: "text" | "list" | "count
   { key: "summary", label: "Summary", kind: "text" },
   { key: "features", label: "Features", kind: "list" },
   { key: "images", label: "Photos", kind: "count" },
+  { key: "videos", label: "Reference videos", kind: "videos" },
+  // only used for history saved before the video list existed (see below)
   { key: "video_url", label: "Reference video", kind: "link" },
   { key: "video_caption", label: "Video caption", kind: "text" },
   { key: "source_url", label: "Product link", kind: "link" },
@@ -38,10 +40,22 @@ export function describeChanges(e: HistoryEntry): string[] {
   }
   const a = e.old_data ?? {}, b = e.new_data ?? {};
   const out: string[] = [];
+  // Since multiple videos, the single-video columns just mirror the first video: describe the list instead.
+  const hasList = "videos" in a || "videos" in b;
   for (const f of FIELDS) {
+    if (hasList && (f.key === "video_url" || f.key === "video_caption")) continue;
+    if (!hasList && f.key === "videos") continue;
     const x = a[f.key], y = b[f.key];
     if (JSON.stringify(x ?? null) === JSON.stringify(y ?? null)) continue;
-    if (f.kind === "list") {
+    if (f.kind === "videos") {
+      const xs = (x as { url: string; caption?: string | null }[] | undefined) ?? [];
+      const ys = (y as { url: string; caption?: string | null }[] | undefined) ?? [];
+      if (JSON.stringify(xs) === JSON.stringify(ys)) continue;
+      const xu = xs.map((v) => v.url), yu = ys.map((v) => v.url);
+      const added = yu.filter((u) => !xu.includes(u)).length, removed = xu.filter((u) => !yu.includes(u)).length;
+      const parts = [added && `+${added} added`, removed && `−${removed} removed`].filter(Boolean).join(", ");
+      out.push(`${f.label}: ${xs.length} → ${ys.length}${parts ? ` (${parts})` : ""}`.replace(/: (\d+) → \1$/, ": captions or order changed"));
+    } else if (f.kind === "list") {
       const xs = (x as string[] | undefined) ?? [], ys = (y as string[] | undefined) ?? [];
       const added = ys.filter((s) => !xs.includes(s)).length, removed = xs.filter((s) => !ys.includes(s)).length;
       out.push(`${f.label}: ${[added && `+${added} added`, removed && `−${removed} removed`].filter(Boolean).join(", ") || "reordered"}`);
