@@ -1,6 +1,6 @@
 # Gadget Rating
 
-A shared gadget catalogue for a team. Paste a product link and the app pulls in the name, price, photos and key features. Anyone signed in can rate each gadget out of 10 on **Aesthetics, Visuals, Price, TAM and Talking Points**, see everyone else's scores, and attach a reference video.
+A shared gadget catalogue for a team. Paste a product link and the app pulls in the name, price, photos and key features. Anyone signed in can rate each gadget out of 10 on **Aesthetics, Visuals, Value for Money, TAM, Talking Points and Freshness**, see everyone else's scores, and attach a reference video.
 
 - **Web app**: `web/` (Next.js 16)
 - **Android app**: `mobile/` (Expo / React Native)

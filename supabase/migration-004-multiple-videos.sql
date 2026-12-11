@@ -102,3 +102,6 @@ end $$;
 
 revoke all on function public.restore_gadget(bigint) from public;
 grant execute on function public.restore_gadget(bigint) to authenticated;
+
+-- Make sure the API sees the change straight away.
+notify pgrst, 'reload schema';

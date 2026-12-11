@@ -183,6 +183,14 @@ Once that table has any rows, only matching accounts can see or add anything. De
    - Otherwise, build and install a new APK (Step 7).
    - Phones still on an older version keep working. They see and edit the first video only, and the database keeps the full list in step.
 
+**v6 — Freshness criterion (6 in total); "Price" renamed to "Value for Money".**
+
+1. Run `supabase/migration-005-freshness.sql` once in a new SQL Editor tab. Existing ratings keep working: Freshness shows "–" until that person adds it, and averages use the criteria each person scored. The rename is only a label, so no data changes.
+2. Push the code. Netlify redeploys the website.
+3. App: `cd mobile`, then `npm run update -- --message "Freshness + Value for Money"`.
+
+All migrations now refresh Supabase's column list automatically, so the "Could not find the … column in the schema cache" error shouldn't come back.
+
 ---
 
 ## Running it on your PC (optional)

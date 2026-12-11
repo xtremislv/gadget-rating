@@ -9,7 +9,7 @@ import { Meters, Shot, TopBar, domainOf, safeHttps } from "@/components/ui";
 import { VideoGallery } from "@/components/Videos";
 import { GadgetModal } from "@/components/GadgetForm";
 import { HistoryPanel } from "@/components/History";
-import { CRITERIA, fmt, gadgetVideos, ratingAvg, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, gadgetVideos, missingCriteria, ratingAvg, type CriterionKey } from "@/lib/types";
 
 type Vals = Record<CriterionKey, number>;
 
@@ -24,7 +24,7 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
   const [editing, setEditing] = useState(false);
 
   const mineRow = ratings.find((r) => r.user_id === me);
-  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5 });
+  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5, freshness: 5 });
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
@@ -32,14 +32,14 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
 
   useEffect(() => {
     if (mineRow) {
-      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability, talking_points: mineRow.talking_points == null ? 5 : +mineRow.talking_points });
+      setVals(Object.fromEntries(CRITERIA.map(({ key }) => [key, mineRow[key] == null ? 5 : +mineRow[key]!])) as Vals);
       setNote(mineRow.note ?? "");
     }
   }, [mineRow?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const avg = useMemo(() => {
     if (!ratings.length) return null;
-    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack Talking Points).
+    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack the newer criteria).
     const a = Object.fromEntries(CRITERIA.map(({ key }) => {
       const v = ratings.map((r) => r[key]).filter((x) => x != null).map(Number);
       return [key, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null];
@@ -48,7 +48,7 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
     return { ...a, overall: per.length ? per.reduce((s, x) => s + x, 0) / per.length : null };
   }, [ratings]);
   const myAvg = ratingAvg(vals);
-  const tpMissing = !!mineRow && mineRow.talking_points == null;
+  const missing = mineRow ? missingCriteria(mineRow) : [];
 
   async function saveRating() {
     setSaving(true); setMsg("");
@@ -149,12 +149,12 @@ export default function GadgetPage({ params }: { params: Promise<{ id: string }>
             <h2 id="rate-h">{mineRow ? "Your rating" : "Rate this gadget"}</h2>
             <span className="pill you mono">You: {fmt(myAvg)}/10</span>
           </div>
-          {tpMissing && <p className="msg" style={{ margin: "12px 0 0" }}>New criterion: <b>Talking Points</b>. You rated this before it existed. Set it below and press <b>Update my rating</b>.</p>}
+          {missing.length > 0 && <p className="msg" style={{ margin: "12px 0 0" }}>New criteri{missing.length === 1 ? "on" : "a"}: <b>{missing.join(" and ")}</b>. You rated this before {missing.length === 1 ? "it" : "they"} existed. Set {missing.length === 1 ? "it" : "them"} below and press <b>Update my rating</b>.</p>}
           <div className="sliders">
             {CRITERIA.map(({ key, label, hint, color }) => (
               <div className="sl" key={key}>
                 <div className="top-row">
-                  <label htmlFor={`r-${key}`}><b>{label}</b>{key === "talking_points" && tpMissing && <span className="pill rate" style={{ marginLeft: 8 }}>New</span>}<div className="sm mute">{hint}</div></label>
+                  <label htmlFor={`r-${key}`}><b>{label}</b>{missing.includes(label) && <span className="pill rate" style={{ marginLeft: 8 }}>New</span>}<div className="sm mute">{hint}</div></label>
                   <output htmlFor={`r-${key}`} style={{ color }}>{fmt(vals[key])}</output>
                 </div>
                 <input id={`r-${key}`} type="range" min={0} max={10} step={0.5} value={vals[key]}

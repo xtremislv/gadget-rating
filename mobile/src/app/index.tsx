@@ -5,7 +5,7 @@ import { router, Stack } from "expo-router";
 import { useSession } from "@/lib/session";
 import { draftStore, importFromLink, useCatalogue } from "@/lib/data";
 import { ACCENT, useTheme } from "@/lib/theme";
-import { CRITERIA, fmt, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, missingCriteria, type CriterionKey } from "@/lib/types";
 import { Avatar, Btn, Meters } from "@/components/ui";
 
 type Sort = "new" | "overall" | CriterionKey | "unrated";
@@ -110,7 +110,7 @@ export default function Catalogue() {
                 </View>
                 <Meters s={s} />
                 {!mine[g.id] ? <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>Rate this →</Text>
-                  : mine[g.id].talking_points == null ? <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>+ Add your Talking Points score →</Text>
+                  : missingCriteria(mine[g.id]).length ? <Text style={{ color: ACCENT, fontWeight: "600", fontSize: 13 }}>+ Finish your rating: {missingCriteria(mine[g.id]).join(", ")} →</Text>
                   : null}
               </View>
             </Pressable>

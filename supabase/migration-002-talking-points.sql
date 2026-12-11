@@ -9,8 +9,12 @@ alter table public.ratings
   add column if not exists talking_points numeric(3,1)
   check (talking_points between 0 and 10);
 
--- The averages view gains a talking_points column, so it is rebuilt.
-drop view if exists public.gadget_scores;
+-- The averages view gains a talking_points column, so it is rebuilt
+-- (skipped if a newer migration already built a view that includes it).
+do $mig$ begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'gadget_scores' and column_name = 'talking_points') then
+    execute $v$drop view if exists public.gadget_scores;
 create view public.gadget_scores with (security_invoker = true) as
 select
   g.id as gadget_id,
@@ -26,6 +30,11 @@ select
   ), 1) as overall
 from public.gadgets g
 left join public.ratings r on r.gadget_id = g.id
-group by g.id;
+group by g.id;$v$;
+  end if;
+end $mig$;
 
 grant select on public.gadget_scores to anon, authenticated;
+
+-- Make sure the API sees the change straight away.
+notify pgrst, 'reload schema';

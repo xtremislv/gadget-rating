@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 import { draftStore, useGadget } from "@/lib/data";
 import { VideoList } from "@/components/VideoList";
 import { useTheme } from "@/lib/theme";
-import { CRITERIA, fmt, gadgetVideos, ratingAvg, type CriterionKey } from "@/lib/types";
+import { CRITERIA, fmt, missingCriteria, gadgetVideos, ratingAvg, type CriterionKey } from "@/lib/types";
 import { Avatar, Btn, Meters } from "@/components/ui";
 import { HistorySection } from "@/components/HistorySection";
 
@@ -23,21 +23,21 @@ export default function GadgetScreen() {
   const me = session!.user.id;
   const { gadget: g, ratings, people, state, reload } = useGadget(id);
   const mineRow = ratings.find((r) => r.user_id === me);
-  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5 });
+  const [vals, setVals] = useState<Vals>({ aesthetics: 5, visuals: 5, pricing: 5, relatability: 5, talking_points: 5, freshness: 5 });
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (mineRow) {
-      setVals({ aesthetics: +mineRow.aesthetics, visuals: +mineRow.visuals, pricing: +mineRow.pricing, relatability: +mineRow.relatability, talking_points: mineRow.talking_points == null ? 5 : +mineRow.talking_points });
+      setVals(Object.fromEntries(CRITERIA.map(({ key }) => [key, mineRow[key] == null ? 5 : +mineRow[key]!])) as Vals);
       setNote(mineRow.note ?? "");
     }
   }, [mineRow?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const avg = useMemo(() => {
     if (!ratings.length) return null;
-    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack Talking Points).
+    // Per-criterion averages skip people who haven't scored that criterion (older ratings may lack the newer criteria).
     const a = Object.fromEntries(CRITERIA.map(({ key }) => {
       const v = ratings.map((r) => r[key]).filter((x) => x != null).map(Number);
       return [key, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null];
@@ -49,7 +49,7 @@ export default function GadgetScreen() {
   if (state === "loading") return <Text style={{ color: t.mute, padding: 20 }}>Loading…</Text>;
   if (!g) return <Text style={{ color: t.ink, padding: 20 }}>This gadget isn&apos;t in the catalogue any more.</Text>;
 
-  const tpMissing = !!mineRow && mineRow.talking_points == null;
+  const missing = mineRow ? missingCriteria(mineRow) : [];
   const name = (uid: string) => (uid === me ? "You" : people[uid]?.name || "Someone");
   const canDelete = g.added_by === me || profile?.is_admin;
   const videos = gadgetVideos(g);
@@ -98,9 +98,9 @@ export default function GadgetScreen() {
 
         <View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
           <Text style={[styles.h, { color: t.ink }]}>{mineRow ? "Your rating" : "Rate this gadget"}  <Text style={{ fontSize: 14, color: t.mute, fontWeight: "600" }}>You: {fmt(ratingAvg(vals))}/10</Text></Text>
-          {tpMissing && (
+          {missing.length > 0 && (
             <Text style={{ backgroundColor: t.soft, color: t.ink, padding: 10, borderRadius: 10, marginBottom: 8, fontSize: 13 }}>
-              New criterion: <Text style={{ fontWeight: "700" }}>Talking Points</Text>. You rated this before it existed. Set it below and tap Update my rating.
+              New criteri{missing.length === 1 ? "on" : "a"}: <Text style={{ fontWeight: "700" }}>{missing.join(" and ")}</Text>. You rated this before {missing.length === 1 ? "it" : "they"} existed. Set {missing.length === 1 ? "it" : "them"} below and tap Update my rating.
             </Text>
           )}
           {CRITERIA.map(({ key, label, hint, color }) => (

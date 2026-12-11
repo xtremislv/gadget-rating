@@ -109,3 +109,6 @@ revoke all on function public.restore_gadget(bigint) from public;
 grant execute on function public.restore_gadget(bigint) to authenticated;
 
 -- History of gadgets that existed before this migration starts from now.
+
+-- Make sure the API sees the change straight away.
+notify pgrst, 'reload schema';

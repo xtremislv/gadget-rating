@@ -34,7 +34,7 @@ function Gate() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg, justifyContent: "center", padding: 24 }}>
         <View style={{ backgroundColor: t.card, borderRadius: 20, padding: 24, gap: 18, borderWidth: 1, borderColor: t.line }}>
-          <Meters s={{ aesthetics: 8.2, visuals: 9.1, pricing: 6.4, relatability: 7.7, talking_points: 8.4 }} />
+          <Meters s={{ aesthetics: 8.2, visuals: 9.1, pricing: 6.4, relatability: 7.7, talking_points: 8.4, freshness: 7.9 }} />
           <Text style={{ fontSize: 34, fontWeight: "800", color: t.ink, letterSpacing: -0.5 }}>
             Gadget <Text style={{ color: ACCENT }}>Rating</Text>
           </Text>

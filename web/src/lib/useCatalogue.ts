@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase/client";
-import { ratingAvg, type Gadget, type Profile, type Rating, type Scores } from "./types";
+import { missingCriteria, ratingAvg, type Gadget, type Profile, type Rating, type Scores } from "./types";
 import type { HistoryEntry } from "./history";
 
-type RaterRow = Pick<Rating, "gadget_id" | "user_id" | "aesthetics" | "visuals" | "pricing" | "relatability" | "talking_points">;
+type RaterRow = Pick<Rating, "gadget_id" | "user_id" | "aesthetics" | "visuals" | "pricing" | "relatability" | "talking_points" | "freshness">;
 
 /** The whole shared catalogue + averages + who rated what, kept live via Realtime. */
 export function useCatalogue(userId: string | undefined) {
@@ -12,7 +12,8 @@ export function useCatalogue(userId: string | undefined) {
   const [scores, setScores] = useState<Record<string, Scores>>({});
   const [raters, setRaters] = useState<Record<string, string[]>>({});
   const [mine, setMine] = useState<Record<string, number>>({});
-  const [needsTp, setNeedsTp] = useState<Record<string, boolean>>({});
+  // gadgets I rated before Talking Points / Freshness existed
+  const [needsMore, setNeedsMore] = useState<Record<string, boolean>>({});
   const [people, setPeople] = useState<Record<string, Profile>>({});
   const [ratingCount, setRatingCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -23,7 +24,7 @@ export function useCatalogue(userId: string | undefined) {
     const [g, s, r] = await Promise.all([
       sb.from("gadgets").select("*").order("created_at", { ascending: false }),
       sb.from("gadget_scores").select("*"),
-      sb.from("ratings").select("gadget_id,user_id,aesthetics,visuals,pricing,relatability,talking_points").order("updated_at", { ascending: false }),
+      sb.from("ratings").select("gadget_id,user_id,aesthetics,visuals,pricing,relatability,talking_points,freshness").order("updated_at", { ascending: false }),
     ]);
     const err = g.error || s.error || r.error;
     setError(err ? err.message : "");
@@ -35,7 +36,7 @@ export function useCatalogue(userId: string | undefined) {
       (by[x.gadget_id] ||= []).push(x.user_id);
       if (x.user_id === userId) {
         my[x.gadget_id] = ratingAvg(x) ?? 0;
-        if (x.talking_points == null) tp[x.gadget_id] = true;
+        if (missingCriteria(x).length) tp[x.gadget_id] = true;
       }
     }
     const ids = [...new Set(rows.map((x) => x.user_id))];
@@ -47,7 +48,7 @@ export function useCatalogue(userId: string | undefined) {
     setScores(Object.fromEntries(((s.data as Scores[]) || []).map((x) => [x.gadget_id, x])));
     setRaters(by);
     setMine(my);
-    setNeedsTp(tp);
+    setNeedsMore(tp);
     setRatingCount(rows.length);
     setLoading(false);
   }, [userId]);
@@ -62,7 +63,7 @@ export function useCatalogue(userId: string | undefined) {
     return () => { supabase().removeChannel(ch); };
   }, [load]);
 
-  return { gadgets, scores, raters, mine, needsTp, people, ratingCount, loading, error, reload: load };
+  return { gadgets, scores, raters, mine, needsMore, people, ratingCount, loading, error, reload: load };
 }
 
 /** One gadget with everyone's ratings and the raters' profiles. */
